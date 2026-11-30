@@ -1,0 +1,108 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from pydantic import BaseModel
+from typing import List, Optional
+from datetime import datetime
+
+from src.database import get_db
+from src.models.entities import Ticket
+
+router = APIRouter(prefix="/tickets", tags=["tickets"])
+
+
+class TicketIn(BaseModel):
+    subject: str
+    body: str = ""
+    customer: str = "anonimo"
+    priority: str = "medium"
+
+
+class TicketOut(TicketIn):
+    id: int
+    status: str = "open"
+    category: str = "general"
+    created_at: Optional[datetime] = None
+
+
+@router.get("/", response_model=List[TicketOut])
+def listar(status: Optional[str] = None, db: Session = Depends(get_db)):
+    q = db.query(Ticket)
+    if status:
+        q = q.filter(Ticket.status == status)
+    return q.order_by(Ticket.created_at.desc()).all()
+
+
+@router.post("/", response_model=TicketOut, status_code=201)
+def criar(t: TicketIn, db: Session = Depends(get_db)):
+    obj = Ticket(**t.model_dump())
+    db.add(obj)
+    db.commit()
+    db.refresh(obj)
+    return obj
+
+
+@router.get("/{tid}", response_model=TicketOut)
+def obter(tid: int, db: Session = Depends(get_db)):
+    obj = db.query(Ticket).filter(Ticket.id == tid).first()
+    if not obj:
+        raise HTTPException(404, "Ticket nao encontrado")
+    return obj
+
+
+@router.post("/{tid}/triage", response_model=TicketOut)
+def triage(tid: int, db: Session = Depends(get_db)):
+    obj = db.query(Ticket).filter(Ticket.id == tid).first()
+    if not obj:
+        raise HTTPException(404, "Ticket nao encontrado")
+    text = (obj.subject + " " + obj.body).lower()
+    if "refund" in text or "reembolso" in text or "cobranca" in text:
+        obj.category = "billing"
+        obj.priority = "high"
+    elif "login" in text or "senha" in text or "acesso" in text:
+        obj.category = "account"
+    elif "erro" in text or "bug" in text:
+        obj.category = "technical"
+        obj.priority = "high"
+    else:
+        obj.category = "general"
+    db.commit()
+    db.refresh(obj)
+    return obj
+
+
+@router.post("/{tid}/escalate", response_model=TicketOut)
+def escalate(tid: int, db: Session = Depends(get_db)):
+    obj = db.query(Ticket).filter(Ticket.id == tid).first()
+    if not obj:
+        raise HTTPException(404, "Ticket nao encontrado")
+    obj.status = "escalated"
+    db.commit()
+    db.refresh(obj)
+    return obj
+
+
+@router.post("/{tid}/resolve", response_model=TicketOut)
+def resolve(tid: int, db: Session = Depends(get_db)):
+    obj = db.query(Ticket).filter(Ticket.id == tid).first()
+    if not obj:
+        raise HTTPException(404, "Ticket nao encontrado")
+    obj.status = "resolved"
+    db.commit()
+    db.refresh(obj)
+    return obj
+
+
+@router.get("/metrics/resumo")
+def resumo(db: Session = Depends(get_db)):
+    tickets = db.query(Ticket).all()
+    by_status = {}
+    by_category = {}
+    for t in tickets:
+        by_status[t.status] = by_status.get(t.status, 0) + 1
+        by_category[t.category] = by_category.get(t.category, 0) + 1
+    return {
+        "total": len(tickets),
+        "por_status": by_status,
+        "por_categoria": by_category,
+        "abertos": len([t for t in tickets if t.status == "open"]),
+    }

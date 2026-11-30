@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Atendimento e Chamados</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+    section { background: #fff; padding: 15px; margin: 15px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,.1); }
+    input, textarea, button { padding: 8px; margin: 4px; }
+    button { background: #dc3545; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background: #dc3545; color: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Atendimento e Chamados - Portfolio</h1>
+  <section>
+    <h2>Configuracao da API</h2>
+    <label>URL da API: <input id="apiUrl" value="http://localhost:8003" size="40"></label>
+  </section>
+  <section>
+    <h2>Novo Chamado</h2>
+    <input id="subject" placeholder="Assunto" size="40">
+    <textarea id="body" placeholder="Descricao" rows="3" cols="40"></textarea>
+    <input id="customer" placeholder="Cliente">
+    <button onclick="criar()">Criar</button>
+  </section>
+  <section>
+    <h2>Chamados</h2>
+    <button onclick="listar()">Atualizar</button>
+    <table id="t"><thead><tr><th>ID</th><th>Assunto</th><th>Categoria</th><th>Prioridade</th><th>Status</th><th>Acoes</th></tr></thead><tbody></tbody></table>
+  </section>
+  <script>
+    function base(){ return document.getElementById("apiUrl").value.replace(/\/$/,""); }
+    async function criar(){
+      const body = { subject: document.getElementById("subject").value, body: document.getElementById("body").value, customer: document.getElementById("customer").value };
+      await fetch(base()+"/tickets/", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+      listar();
+    }
+    async function listar(){
+      const r = await fetch(base()+"/tickets/");
+      const data = await r.json();
+      const tb = document.querySelector("#t tbody");
+      tb.innerHTML = data.map(t=>`<tr><td>${t.id}</td><td>${t.subject}</td><td>${t.category}</td><td>${t.priority}</td><td>${t.status}</td><td><button onclick="triage(${t.id})">Triar</button> <button onclick="escalate(${t.id})">Escalar</button></td></tr>`).join("");
+    }
+    async function triage(id){ await fetch(base()+"/tickets/"+id+"/triage", {method:"POST"}); listar(); }
+    async function escalate(id){ await fetch(base()+"/tickets/"+id+"/escalate", {method:"POST"}); listar(); }
+  </script>
+</body>
+</html>
