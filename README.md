@@ -92,3 +92,7 @@ path: E:\Projetos\4 - Atendimento e Chamados\README.md
 - API key opcional via header X-API-Key (API_KEY).
 - Validacao de entrada com Pydantic.
 - .gitignore exclui .env, venv, referencias e bancos locais.
+
+## Links
+- Repositorio: https://github.com/MillerRN01/atendimento-chamados
+- GitHub Pages: https://millerrn01.github.io/atendimento-chamados/
