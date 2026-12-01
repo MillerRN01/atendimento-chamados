@@ -26,9 +26,15 @@
         <h2 class="text-lg font-semibold mb-4 text-rose-400">Novo Chamado</h2>
         <div class="space-y-3">
           <input id="tSubject" placeholder="Assunto" class="w-full bg-gray-700 px-3 py-2 rounded">
-          <textarea id="tBody" placeholder="Descricao" rows="4" class="w-full bg-gray-700 px-3 py-2 rounded"></textarea>
+          <textarea id="tBody" placeholder="Descricao" rows="3" class="w-full bg-gray-700 px-3 py-2 rounded"></textarea>
           <input id="tCustomer" placeholder="Cliente" class="w-full bg-gray-700 px-3 py-2 rounded">
-          <select id="tPriority" class="w-full bg-gray-700 px-3 py-2 rounded"><option value="low">Baixa</option><option value="medium" selected>Media</option><option value="high">Alta</option><option value="critical">Critica</option></select>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="tPriority" class="bg-gray-700 px-3 py-2 rounded"><option value="low">Baixa</option><option value="medium" selected>Media</option><option value="high">Alta</option><option value="critical">Critica</option></select>
+            <select id="tSource" class="bg-gray-700 px-3 py-2 rounded"><option value="email">E-mail</option><option value="phone">Telefone</option><option value="whatsapp">WhatsApp</option><option value="web">Web</option><option value="chat">Chat</option></select>
+          </div>
+          <select id="tSector" class="w-full bg-gray-700 px-3 py-2 rounded">
+            <option value="financeiro">Financeiro</option><option value="rh">RH</option><option value="almoxarifado">Almoxarifado</option><option value="ti" selected>TI</option><option value="vendas">Vendas</option><option value="juridico">Juridico</option><option value="marketing">Marketing</option>
+          </select>
           <button onclick="criar()" class="w-full bg-rose-600 hover:bg-rose-700 py-2 rounded font-semibold">Criar Chamado</button>
         </div>
       </div>
@@ -42,7 +48,7 @@
         </div>
         <div class="overflow-x-auto max-h-96">
           <table class="w-full text-sm">
-            <thead class="bg-gray-700 sticky top-0"><tr><th class="px-3 py-2 text-left">ID</th><th class="px-3 py-2 text-left">Assunto</th><th class="px-3 py-2 text-left">Categoria</th><th class="px-3 py-2 text-left">Prioridade</th><th class="px-3 py-2 text-left">Status</th><th class="px-3 py-2 text-left">Acoes</th></tr></thead>
+            <thead class="bg-gray-700 sticky top-0"><tr><th class="px-3 py-2 text-left">ID</th><th class="px-3 py-2 text-left">Assunto</th><th class="px-3 py-2 text-left">Setor</th><th class="px-3 py-2 text-left">Origem</th><th class="px-3 py-2 text-left">Prioridade</th><th class="px-3 py-2 text-left">Status</th><th class="px-3 py-2 text-left">Acoes</th></tr></thead>
             <tbody id="tbody"></tbody>
           </table>
         </div>
@@ -83,8 +89,11 @@
     async function api(path, opts={}){ const r=await fetch(base()+path, {headers:{"Content-Type":"application/json"}, ...opts}); if(!r.ok) throw new Error(await r.text()); return r.json(); }
     let cache = [];
     async function criar(){
-      if(!apiAvailable){ alert("API offline - inicie o backend local"); return; }
-      const body={ subject: document.getElementById("tSubject").value, body: document.getElementById("tBody").value, customer: document.getElementById("tCustomer").value, priority: document.getElementById("tPriority").value };
+      if(!apiAvailable){ 
+        const t={id:cache.length+1, subject:document.getElementById("tSubject").value, body:document.getElementById("tBody").value, customer:document.getElementById("tCustomer").value, priority:document.getElementById("tPriority").value, source:document.getElementById("tSource").value, sector:document.getElementById("tSector").value, status:"open", category:"general", opened_by:document.getElementById("tCustomer").value, assignee:"", progress:10, resolution_hours:0 };
+        cache.unshift(t); renderTable(cache); drawCharts(cache); carregarMetricasOffline(cache); return;
+      }
+      const body={ subject: document.getElementById("tSubject").value, body: document.getElementById("tBody").value, customer: document.getElementById("tCustomer").value, priority: document.getElementById("tPriority").value, source: document.getElementById("tSource").value, sector: document.getElementById("tSector").value };
       try { await api("/tickets/",{method:"POST",body:JSON.stringify(body)}); listar(); carregarMetricas(); } catch(e){ alert(e.message); }
     }
     async function listar(){
@@ -111,7 +120,7 @@
       }
     }
     function renderTable(data){
-      document.getElementById("tbody").innerHTML = data.map(t=>`<tr class="border-b border-gray-700 hover:bg-gray-700/50"><td class="px-3 py-2">${t.id}</td><td class="px-3 py-2"><button onclick="openModal(${t.id})" class="text-rose-400 hover:underline">${t.subject}</button></td><td class="px-3 py-2">${t.category}</td><td class="px-3 py-2">${t.priority}</td><td class="px-3 py-2">${t.status}</td><td class="px-3 py-2 space-x-1"><button onclick="triage(${t.id})" class="bg-blue-600 hover:bg-blue-700 px-2 py-1 rounded text-xs">Triar</button><button onclick="resolve(${t.id})" class="bg-green-600 hover:bg-green-700 px-2 py-1 rounded text-xs">Resolver</button><button onclick="escalate(${t.id})" class="bg-purple-600 hover:bg-purple-700 px-2 py-1 rounded text-xs">Escalar</button></td></tr>`).join("");
+      document.getElementById("tbody").innerHTML = data.map(t=>`<tr class="border-b border-gray-700 hover:bg-gray-700/50"><td class="px-3 py-2">${t.id}</td><td class="px-3 py-2"><button onclick="openModal(${t.id})" class="text-rose-400 hover:underline">${t.subject}</button></td><td class="px-3 py-2">${t.sector||'-'}</td><td class="px-3 py-2">${t.source||'-'}</td><td class="px-3 py-2">${t.priority}</td><td class="px-3 py-2">${t.status}</td><td class="px-3 py-2 space-x-1"><button onclick="triage(${t.id})" class="bg-blue-600 hover:bg-blue-700 px-2 py-1 rounded text-xs">Triar</button><button onclick="resolve(${t.id})" class="bg-green-600 hover:bg-green-700 px-2 py-1 rounded text-xs">Resolver</button><button onclick="escalate(${t.id})" class="bg-purple-600 hover:bg-purple-700 px-2 py-1 rounded text-xs">Escalar</button></td></tr>`).join("");
     }
     async function triage(id){ 
       if(apiAvailable){ await api("/tickets/"+id+"/triage",{method:"POST"}); listar(); carregarMetricas(); return; }
@@ -171,6 +180,8 @@
         <p><b>ID:</b> ${t.id}</p>
         <p><b>Cliente:</b> ${t.customer}</p>
         <p><b>Aberto por:</b> ${t.opened_by || t.customer}</p>
+        <p><b>Setor:</b> ${t.sector || '-'}</p>
+        <p><b>Origem:</b> ${t.source || '-'}</p>
         <p><b>Categoria:</b> ${t.category}</p>
         <p><b>Prioridade:</b> ${t.priority}</p>
         <p><b>Status:</b> ${t.status}</p>
