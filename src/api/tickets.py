@@ -5,7 +5,7 @@ from typing import List, Optional
 from datetime import datetime
 
 from src.database import get_db
-from src.models.entities import Ticket
+from src.models.entities import Ticket, TicketHistory
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
@@ -15,6 +15,8 @@ class TicketIn(BaseModel):
     body: str = ""
     customer: str = "anonimo"
     priority: str = "medium"
+    source: str = "web"
+    sector: str = "ti"
 
 
 class TicketOut(TicketIn):
@@ -40,6 +42,8 @@ def listar(status: Optional[str] = None, db: Session = Depends(get_db)):
 def criar(t: TicketIn, db: Session = Depends(get_db)):
     obj = Ticket(**t.model_dump(), opened_by=t.customer, progress=10)
     db.add(obj)
+    db.flush()
+    db.add(TicketHistory(ticket_id=obj.id, status="open", note="Ticket criado", actor=t.customer))
     db.commit()
     db.refresh(obj)
     return obj
@@ -71,6 +75,7 @@ def triage(tid: int, db: Session = Depends(get_db)):
         obj.category = "general"
     obj.assignee = "Agente IA"
     obj.progress = 40
+    db.add(TicketHistory(ticket_id=obj.id, status=obj.status, note="Triagem automatica", actor="Agente IA"))
     db.commit()
     db.refresh(obj)
     return obj
@@ -84,6 +89,7 @@ def escalate(tid: int, db: Session = Depends(get_db)):
     obj.status = "escalated"
     obj.assignee = "Humano (N2)"
     obj.progress = 60
+    db.add(TicketHistory(ticket_id=obj.id, status="escalated", note="Escalado para N2", actor="Agente IA"))
     db.commit()
     db.refresh(obj)
     return obj
@@ -97,6 +103,7 @@ def resolve(tid: int, db: Session = Depends(get_db)):
     obj.status = "resolved"
     obj.progress = 100
     obj.resolution_hours = 24.0
+    db.add(TicketHistory(ticket_id=obj.id, status="resolved", note="Ticket resolvido", actor=obj.assignee or "Agente IA"))
     db.commit()
     db.refresh(obj)
     return obj
@@ -128,7 +135,10 @@ def sla(db: Session = Depends(get_db)):
     }
 
 
-@router.get("/metrics/resumo")
+@router.get("/{tid}/history")
+def history(tid: int, db: Session = Depends(get_db)):
+    items = db.query(TicketHistory).filter(TicketHistory.ticket_id == tid).order_by(TicketHistory.created_at).all()
+    return [{"id": h.id, "status": h.status, "note": h.note, "actor": h.actor, "created_at": h.created_at} for h in items]
 def resumo(db: Session = Depends(get_db)):
     tickets = db.query(Ticket).all()
     by_status = {}

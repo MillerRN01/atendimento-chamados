@@ -71,6 +71,11 @@ def seed_data():
                     break
                 priority = prio_map.get((row.get("Ticket Priority") or "").lower(), "medium")
                 status = status_map.get((row.get("Ticket Status") or "").lower(), "open")
+                source = (row.get("Ticket Channel") or "email").lower()
+                if source not in ("email", "phone", "whatsapp", "web"):
+                    source = "email"
+                sectors = ["financeiro", "rh", "almoxarifado", "ti", "vendas"]
+                sector = sectors[count % len(sectors)]
                 ticket = Ticket(
                     subject=row.get("Ticket Subject") or "Sem assunto",
                     body=row.get("Ticket Description") or "",
@@ -78,12 +83,16 @@ def seed_data():
                     priority=priority,
                     status=status,
                     category=(row.get("Ticket Type") or "general").lower().replace(" ", "_"),
+                    source=source,
+                    sector=sector,
                     opened_by=row.get("Customer Name") or "anonimo",
                     assignee="Agente IA" if status != "open" else "",
                     progress=100 if status == "resolved" else (60 if status == "escalated" else 10),
                     resolution_hours=float(row.get("Resolution Hours") or 0) if row.get("Resolution Hours") else 0.0,
                 )
                 db.add(ticket)
+                db.flush()
+                db.add(TicketHistory(ticket_id=ticket.id, status=status, note="Ticket importado", actor="sistema"))
                 count += 1
         db.commit()
         print(f"Seed de {count} tickets concluido.")
