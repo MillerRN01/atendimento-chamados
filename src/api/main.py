@@ -1,10 +1,11 @@
 ﻿import csv
-import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
+import jwt
 
 from config.settings import get_settings
 from src.database import init_db, SessionLocal
@@ -18,7 +19,21 @@ import logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s: %(message)s')
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title=settings.app_name, debug=settings.debug)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    placeholders = ("troque", "gere-", "change-me", "admin", "password")
+    if len(settings.jwt_secret) < 32 or any(value in settings.jwt_secret.lower() for value in placeholders):
+        raise RuntimeError("JWT_SECRET deve ser unico e ter pelo menos 32 caracteres")
+    if not settings.admin_user or len(settings.admin_pass) < 12 or any(value in settings.admin_pass.lower() for value in placeholders):
+        raise RuntimeError("Configure ADMIN_USER e uma ADMIN_PASS forte com pelo menos 12 caracteres")
+    if settings.environment == "production" and settings.cors_origins.strip() == "*":
+        raise RuntimeError("CORS_ORIGINS deve ser restrito em producao")
+    init_db()
+    seed_data()
+    yield
+
+
+app = FastAPI(title=settings.app_name, debug=settings.debug, lifespan=lifespan)
 
 origins = [o.strip() for o in settings.cors_origins.split(",")] if settings.cors_origins != "*" else []
 app.add_middleware(
@@ -39,14 +54,11 @@ async def auth_guard(request: Request, call_next):
     auth = request.headers.get("Authorization", "")
     if auth.startswith("Bearer "):
         try:
-            import jwt
-            jwt.decode(auth[7:], os.getenv("JWT_SECRET", "change-me-in-production"), algorithms=["HS256"])
+            jwt.decode(auth[7:], settings.jwt_secret, algorithms=["HS256"])
             return await call_next(request)
-        except Exception:
+        except jwt.PyJWTError:
             pass
-    if not settings.api_key and not os.getenv("JWT_SECRET"):
-        return await call_next(request)
-    raise HTTPException(status_code=401, detail="Nao autorizado")
+    return JSONResponse(status_code=401, content={"detail": "Nao autorizado"})
 
 
 app.include_router(auth_router)
@@ -98,12 +110,6 @@ def seed_data():
         print(f"Seed de {count} tickets concluido.")
     finally:
         db.close()
-
-
-@app.on_event("startup")
-def on_startup():
-    init_db()
-    seed_data()
 
 
 @app.get("/health")

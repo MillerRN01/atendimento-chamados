@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from pydantic import BaseModel
-from typing import List, Optional
+from pydantic import BaseModel, Field
+from typing import List, Literal, Optional
 from datetime import datetime
 
 from src.database import get_db
@@ -11,12 +11,12 @@ router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 
 class TicketIn(BaseModel):
-    subject: str
-    body: str = ""
-    customer: str = "anonimo"
-    priority: str = "medium"
-    source: str = "web"
-    sector: str = "ti"
+    subject: str = Field(min_length=1, max_length=160)
+    body: str = Field(default="", max_length=10000)
+    customer: str = Field(default="anonimo", max_length=120)
+    priority: Literal["low", "medium", "high", "critical"] = "medium"
+    source: Literal["email", "phone", "whatsapp", "web", "chat"] = "web"
+    sector: Literal["financeiro", "rh", "almoxarifado", "ti", "vendas", "juridico", "marketing"] = "ti"
 
 
 class TicketOut(TicketIn):
@@ -119,7 +119,7 @@ def por_prioridade(db: Session = Depends(get_db)):
 def por_canal(db: Session = Depends(get_db)):
     from collections import Counter
     tickets = db.query(Ticket).all()
-    c = Counter(t.category for t in tickets)
+    c = Counter(t.source for t in tickets)
     return [{"canal": k, "total": v} for k, v in c.items()]
 
 
@@ -131,7 +131,7 @@ def sla(db: Session = Depends(get_db)):
         "total_tickets": len(tickets),
         "resolvidos": len(resolvidos),
         "taxa_resolucao": round(len(resolvidos) / len(tickets) * 100, 2) if tickets else 0,
-        "tempo_medio_horas": 24.5,
+        "tempo_medio_horas": round(sum(t.resolution_hours for t in resolvidos) / len(resolvidos), 2) if resolvidos else 0,
     }
 
 
@@ -149,6 +149,7 @@ def opcoes():
 def history(tid: int, db: Session = Depends(get_db)):
     items = db.query(TicketHistory).filter(TicketHistory.ticket_id == tid).order_by(TicketHistory.created_at).all()
     return [{"id": h.id, "status": h.status, "note": h.note, "actor": h.actor, "created_at": h.created_at} for h in items]
+@router.get("/metrics/resumo")
 def resumo(db: Session = Depends(get_db)):
     tickets = db.query(Ticket).all()
     by_status = {}

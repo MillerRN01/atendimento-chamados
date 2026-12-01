@@ -1,233 +1,464 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Atendimento e Chamados - Portfolio</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="theme-color" content="#342b28">
+  <title>Atende | Central de chamados</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --ink: #342b28;
+      --muted: #827871;
+      --paper: #f5f1eb;
+      --surface: #fffdf9;
+      --line: #e5ddd4;
+      --copper: #9c4d2f;
+      --clay: #bd8574;
+      --gold: #c8964c;
+      --olive: #65784c;
+      --red: #ad4b43;
+      --shadow: 0 11px 30px rgba(52,43,40,.07);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: Inter, "Segoe UI", Arial, sans-serif; }
+    button, input, textarea, select { font: inherit; }
+    .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { position: sticky; top: 0; height: 100vh; padding: 23px 16px; background: var(--ink); color: #f8f2eb; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 800; letter-spacing: -.03em; }
+    .brand-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #816c61; border-radius: 11px; color: #e1ae7b; }
+    .brand-sub { margin: 8px 0 32px 51px; color: #c0afa4; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; }
+    .nav { display: grid; gap: 6px; }
+    .nav a { padding: 11px 12px; color: #d7c9be; border-radius: 7px; font-size: 13px; text-decoration: none; }
+    .nav a:hover, .nav a.active { color: white; background: #4a3b36; }
+    .side-footer { position: absolute; bottom: 20px; left: 18px; right: 18px; padding-top: 13px; border-top: 1px solid #544640; color: #c0afa4; font-size: 11px; line-height: 1.6; }
+    main { min-width: 0; padding: 23px clamp(14px, 3vw, 36px) 36px; }
+    .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+    .eyebrow { color: var(--copper); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; }
+    h1 { margin: 5px 0 0; font: 500 clamp(26px, 3vw, 35px)/1.1 Georgia, "Times New Roman", serif; letter-spacing: -.03em; }
+    h2 { margin: 0; font-size: 14px; letter-spacing: -.01em; }
+    .auth { display: grid; grid-template-columns: minmax(160px, 210px) 110px 120px auto; gap: 7px; align-items: center; }
+    .auth input { width: 100%; min-width: 0; height: 35px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); padding: 0 9px; color: var(--ink); font-size: 12px; outline: none; }
+    .auth input:focus, .control:focus { border-color: var(--clay); box-shadow: 0 0 0 3px #bd857426; }
+    .button { border: 0; border-radius: 7px; background: var(--copper); color: white; font-weight: 750; cursor: pointer; }
+    .button:hover { background: #813c25; }
+    .button.secondary { background: #eee6de; color: var(--ink); }
+    .button.secondary:hover { background: #e4d8ce; }
+    .button.small { height: 35px; padding: 0 12px; font-size: 12px; }
+    .status { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+    .dot.online { background: var(--olive); }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 13px; }
+    .kpi { padding: 15px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); }
+    .kpi-label { color: var(--muted); font-size: 11px; font-weight: 700; }
+    .kpi-value { margin-top: 7px; color: var(--copper); font: 500 29px Georgia, serif; }
+    .kpi:nth-child(2) .kpi-value { color: var(--gold); }
+    .kpi:nth-child(3) .kpi-value { color: var(--olive); }
+    .kpi:nth-child(4) .kpi-value { color: #78608a; }
+    .columns { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 13px; }
+    .card { min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); }
+    .card-head { min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    .card-body { padding: 14px; }
+    .stack { display: grid; gap: 8px; }
+    .control { width: 100%; min-width: 0; min-height: 37px; border: 1px solid var(--line); border-radius: 6px; background: #fdfbf7; color: var(--ink); padding: 8px 10px; font-size: 12px; outline: none; }
+    textarea.control { resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .submit { min-height: 38px; }
+    .toolbar { display: flex; gap: 7px; align-items: center; }
+    .toolbar select, .search { height: 33px; border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; background: #fdfbf7; color: var(--ink); font-size: 11px; }
+    .search { width: 150px; }
+    .refresh { width: 34px; height: 33px; }
+    .table-wrap { max-height: 370px; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid #eee9e2; text-align: left; vertical-align: middle; }
+    th { position: sticky; top: 0; z-index: 1; background: #f3eee7; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-size: 10px; }
+    tbody tr:hover { background: #faf6f0; }
+    .subject { border: 0; padding: 0; background: none; color: var(--copper); font-weight: 750; text-align: left; cursor: pointer; }
+    .badge { display: inline-block; padding: 4px 7px; border-radius: 20px; background: #f1e7de; color: var(--copper); font-size: 10px; white-space: nowrap; }
+    .badge.resolved { background: #e8eee1; color: #52653e; }
+    .badge.escalated { background: #eee7f2; color: #71557f; }
+    .actions { display: flex; gap: 4px; }
+    .action { border: 1px solid var(--line); border-radius: 5px; background: #fff; padding: 5px 6px; color: var(--ink); font-size: 10px; cursor: pointer; }
+    .action:hover { border-color: var(--clay); }
+    .charts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; margin-top: 13px; }
+    .chart-card { min-height: 250px; }
+    .chart-body { padding: 12px; }
+    canvas { max-height: 190px; }
+    .bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-top: 13px; }
+    pre { max-height: 170px; overflow: auto; margin: 0; padding: 12px; border-radius: 6px; background: #f4f1eb; color: #5a5049; font: 11px/1.5 ui-monospace, Consolas, monospace; }
+    .message { min-height: 17px; margin-top: 10px; color: var(--muted); font-size: 11px; }
+    dialog { width: min(540px, calc(100% - 28px)); border: 1px solid var(--line); border-radius: 12px; padding: 0; background: var(--surface); color: var(--ink); box-shadow: 0 20px 70px #211a1770; }
+    dialog::backdrop { background: #211a1780; }
+    .dialog-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    .dialog-head h2 { font: 500 20px Georgia, serif; }
+    .close { border: 0; background: none; font-size: 22px; color: var(--muted); cursor: pointer; }
+    .details { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 15px; padding: 16px; font-size: 12px; }
+    .details p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
+    .details .wide { grid-column: 1 / -1; white-space: pre-wrap; }
+    .dialog-actions { display: flex; gap: 7px; padding: 0 16px 16px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+    @media (max-width: 1180px) {
+      .layout { grid-template-columns: 70px minmax(0,1fr); }
+      .sidebar { padding: 18px 10px; }
+      .brand span, .brand-sub, .nav span, .side-footer { display: none; }
+      .brand { justify-content: center; }
+      .nav { margin-top: 26px; }
+      .nav a { text-align: center; padding: 11px 3px; }
+      .topbar { flex-direction: column; }
+      .auth { width: 100%; grid-template-columns: minmax(150px,1fr) 120px 130px auto; }
+      .columns { grid-template-columns: 1fr; }
+      .charts { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 680px) {
+      .layout { display: block; }
+      .sidebar { position: static; height: auto; padding: 11px 14px; }
+      .brand { justify-content: flex-start; }
+      .brand span { display: inline; }
+      .nav { display: none; }
+      main { padding: 16px 11px 26px; }
+      .auth { grid-template-columns: 1fr 1fr; }
+      .auth #apiUrl { grid-column: 1 / -1; }
+      .status { grid-column: 1 / -1; }
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+      .charts, .bottom { grid-template-columns: 1fr; }
+      .search { width: 105px; }
+      th, td { padding: 8px 7px; }
+      .actions { flex-wrap: wrap; }
+    }
+  </style>
 </head>
-<body class="bg-gray-900 text-gray-100 min-h-screen">
-  <nav class="bg-gray-800 border-b border-gray-700 px-6 py-4 flex items-center justify-between">
-    <h1 class="text-xl font-bold text-rose-400"><i class="fa-solid fa-headset mr-2"></i>Atendimento & Chamados</h1>
-    <input id="apiUrl" value="http://localhost:8003" class="bg-gray-700 text-sm px-3 py-2 rounded w-64" placeholder="URL da API">
-  </nav>
-  <main class="p-6 space-y-6">
-    <section class="grid grid-cols-1 md:grid-cols-4 gap-4">
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700"><p class="text-gray-400 text-sm">Total</p><p id="kTotal" class="text-3xl font-bold text-rose-400">0</p></div>
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700"><p class="text-gray-400 text-sm">Abertos</p><p id="kAbertos" class="text-3xl font-bold text-yellow-400">0</p></div>
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700"><p class="text-gray-400 text-sm">Resolvidos</p><p id="kResolvidos" class="text-3xl font-bold text-green-400">0</p></div>
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700"><p class="text-gray-400 text-sm">Escalados</p><p id="kEscalados" class="text-3xl font-bold text-purple-400">0</p></div>
-    </section>
-
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <h2 class="text-lg font-semibold mb-4 text-rose-400">Novo Chamado</h2>
-        <div class="space-y-3">
-          <input id="tSubject" placeholder="Assunto" class="w-full bg-gray-700 px-3 py-2 rounded">
-          <textarea id="tBody" placeholder="Descricao" rows="3" class="w-full bg-gray-700 px-3 py-2 rounded"></textarea>
-          <input id="tCustomer" placeholder="Cliente" class="w-full bg-gray-700 px-3 py-2 rounded">
-          <div class="grid grid-cols-2 gap-2">
-            <select id="tPriority" class="bg-gray-700 px-3 py-2 rounded"><option value="low">Baixa</option><option value="medium" selected>Media</option><option value="high">Alta</option><option value="critical">Critica</option></select>
-            <select id="tSource" class="bg-gray-700 px-3 py-2 rounded"><option value="email">E-mail</option><option value="phone">Telefone</option><option value="whatsapp">WhatsApp</option><option value="web">Web</option><option value="chat">Chat</option></select>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-icon">A</div><span>Atende</span></div>
+      <div class="brand-sub">Central de suporte</div>
+      <nav class="nav" aria-label="Navegação principal">
+        <a class="active" href="#overview"><span>Visão geral</span></a>
+        <a href="#fila"><span>Fila de atendimento</span></a>
+        <a href="#indicadores"><span>Indicadores</span></a>
+      </nav>
+      <div class="side-footer">Atendimento organizado<br>com contexto e histórico</div>
+    </aside>
+    <main id="overview">
+      <header class="topbar">
+        <div><div class="eyebrow">Central de operações</div><h1>Fila de atendimento</h1></div>
+        <div class="auth" aria-label="Conexão e autenticação">
+          <label class="sr-only" for="apiUrl">URL da API</label><input id="apiUrl" value="http://localhost:8003" placeholder="URL da API">
+          <label class="sr-only" for="username">Usuário administrativo</label><input id="username" autocomplete="username" placeholder="Usuário">
+          <label class="sr-only" for="password">Senha administrativa</label><input id="password" type="password" autocomplete="current-password" placeholder="Senha">
+          <button class="button small" type="button" onclick="login()">Entrar</button>
+          <div class="status"><span id="statusDot" class="dot"></span><span id="statusText">API desconectada</span></div>
+        </div>
+      </header>
+      <section class="kpis" aria-label="Resumo de chamados">
+        <article class="kpi"><div class="kpi-label">Total de chamados</div><div id="kTotal" class="kpi-value">0</div></article>
+        <article class="kpi"><div class="kpi-label">Em atendimento</div><div id="kAbertos" class="kpi-value">0</div></article>
+        <article class="kpi"><div class="kpi-label">Resolvidos</div><div id="kResolvidos" class="kpi-value">0</div></article>
+        <article class="kpi"><div class="kpi-label">Escalados</div><div id="kEscalados" class="kpi-value">0</div></article>
+      </section>
+      <section class="columns" id="fila">
+        <article class="card">
+          <div class="card-head"><h2>Abrir chamado</h2></div>
+          <div class="card-body">
+            <form id="ticketForm" class="stack">
+              <label class="sr-only" for="tSubject">Assunto</label><input id="tSubject" class="control" required maxlength="160" placeholder="Assunto">
+              <label class="sr-only" for="tBody">Descrição</label><textarea id="tBody" class="control" rows="4" maxlength="10000" placeholder="Descreva a solicitação"></textarea>
+              <label class="sr-only" for="tCustomer">Solicitante</label><input id="tCustomer" class="control" maxlength="120" placeholder="Solicitante / cliente">
+              <div class="row">
+                <label class="sr-only" for="tPriority">Prioridade</label>
+                <select id="tPriority" class="control"><option value="low">Baixa</option><option value="medium" selected>Média</option><option value="high">Alta</option><option value="critical">Crítica</option></select>
+                <label class="sr-only" for="tSource">Canal</label>
+                <select id="tSource" class="control"><option value="email">E-mail</option><option value="phone">Telefone</option><option value="whatsapp">WhatsApp</option><option value="web">Web</option><option value="chat">Chat</option></select>
+              </div>
+              <label class="sr-only" for="tSector">Setor</label>
+              <select id="tSector" class="control"><option value="ti">Tecnologia</option><option value="financeiro">Financeiro</option><option value="rh">RH</option><option value="almoxarifado">Almoxarifado</option><option value="vendas">Vendas</option><option value="juridico">Jurídico</option><option value="marketing">Marketing</option></select>
+              <button class="button submit" type="submit">Registrar chamado</button>
+            </form>
+            <div id="message" class="message" aria-live="polite">No modo de demonstração, alterações permanecem apenas nesta sessão.</div>
           </div>
-          <select id="tSector" class="w-full bg-gray-700 px-3 py-2 rounded">
-            <option value="financeiro">Financeiro</option><option value="rh">RH</option><option value="almoxarifado">Almoxarifado</option><option value="ti" selected>TI</option><option value="vendas">Vendas</option><option value="juridico">Juridico</option><option value="marketing">Marketing</option>
-          </select>
-          <button onclick="criar()" class="w-full bg-rose-600 hover:bg-rose-700 py-2 rounded font-semibold">Criar Chamado</button>
-        </div>
-      </div>
-      <div class="lg:col-span-2 bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-lg font-semibold text-rose-400">Chamados</h2>
-          <div class="flex gap-2">
-            <select id="filtroStatus" onchange="listar()" class="bg-gray-700 px-3 py-2 rounded text-sm"><option value="">Todos</option><option value="open">Abertos</option><option value="resolved">Resolvidos</option><option value="escalated">Escalados</option></select>
-            <button onclick="listar()" class="bg-gray-700 hover:bg-gray-600 px-3 py-2 rounded text-sm"><i class="fa-solid fa-rotate"></i></button>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <h2>Chamados recentes</h2>
+            <div class="toolbar">
+              <label class="sr-only" for="filtroStatus">Filtrar por status</label>
+              <select id="filtroStatus" onchange="listar()"><option value="">Todos</option><option value="open">Abertos</option><option value="resolved">Resolvidos</option><option value="escalated">Escalados</option></select>
+              <label class="sr-only" for="search">Buscar chamados</label><input id="search" class="search" oninput="renderTable(cache)" placeholder="Buscar">
+              <button class="button secondary refresh" type="button" onclick="listar()" title="Atualizar fila" aria-label="Atualizar fila">↻</button>
+            </div>
           </div>
-        </div>
-        <div class="overflow-x-auto max-h-96">
-          <table class="w-full text-sm">
-            <thead class="bg-gray-700 sticky top-0"><tr><th class="px-3 py-2 text-left">ID</th><th class="px-3 py-2 text-left">Assunto</th><th class="px-3 py-2 text-left">Setor</th><th class="px-3 py-2 text-left">Origem</th><th class="px-3 py-2 text-left">Prioridade</th><th class="px-3 py-2 text-left">Status</th><th class="px-3 py-2 text-left">Acoes</th></tr></thead>
-            <tbody id="tbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <h2 class="text-lg font-semibold mb-4 text-rose-400">Tickets por Categoria</h2>
-        <canvas id="chartCat" height="200"></canvas>
-      </div>
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <h2 class="text-lg font-semibold mb-4 text-rose-400">Tickets por Status</h2>
-        <canvas id="chartStatus" height="200"></canvas>
-      </div>
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <h2 class="text-lg font-semibold mb-4 text-rose-400">Tickets por Prioridade</h2>
-        <canvas id="chartPrio" height="200"></canvas>
-      </div>
-    </section>
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <h2 class="text-lg font-semibold mb-4 text-rose-400">SLA / Resolucao</h2>
-        <pre id="sla" class="bg-gray-900 p-3 rounded text-xs overflow-auto max-h-64"></pre>
-      </div>
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <h2 class="text-lg font-semibold mb-4 text-rose-400">Tickets por Canal/Categoria</h2>
-        <canvas id="chartCanal" height="200"></canvas>
-      </div>
-    </section>
-
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Assunto</th><th>Setor</th><th>Canal</th><th>Prioridade</th><th>Status</th><th>Ações</th></tr></thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+      <section class="charts" id="indicadores">
+        <article class="card chart-card"><div class="card-head"><h2>Chamados por categoria</h2></div><div class="chart-body"><canvas id="chartCat"></canvas></div></article>
+        <article class="card chart-card"><div class="card-head"><h2>Distribuição por status</h2></div><div class="chart-body"><canvas id="chartStatus"></canvas></div></article>
+        <article class="card chart-card"><div class="card-head"><h2>Prioridade</h2></div><div class="chart-body"><canvas id="chartPrio"></canvas></div></article>
+        <article class="card chart-card"><div class="card-head"><h2>Canal de entrada</h2></div><div class="chart-body"><canvas id="chartCanal"></canvas></div></article>
+      </section>
+      <section class="bottom">
+        <article class="card"><div class="card-head"><h2>SLA e resolução</h2></div><div class="card-body"><pre id="sla">Aguardando dados.</pre></div></article>
+        <article class="card"><div class="card-head"><h2>Resumo operacional</h2></div><div class="card-body"><pre id="summary">Aguardando dados.</pre></div></article>
+      </section>
+    </main>
+  </div>
+  <dialog id="modal">
+    <div class="dialog-head"><h2 id="modalTitle"></h2><button class="close" type="button" onclick="closeModal()" aria-label="Fechar">&times;</button></div>
+    <div id="modalBody" class="details"></div>
+    <div class="dialog-actions">
+      <button class="button small" type="button" onclick="modalAction('triage')">Classificar</button>
+      <button class="button small" type="button" onclick="modalAction('resolve')">Resolver</button>
+      <button class="button secondary small" type="button" onclick="modalAction('escalate')">Escalar</button>
+    </div>
+  </dialog>
   <script>
     let embeddedData = null;
     let apiAvailable = false;
-    async function checkApi(){ try { const c=new AbortController(); setTimeout(()=>c.abort(),2000); await fetch(base()+"/health",{signal:c.signal}); apiAvailable=true; } catch(e){ apiAvailable=false; } }
-    async function loadEmbedded(){ try { const r=await fetch("data.json"); embeddedData=await r.json(); } catch(e){ embeddedData=null; } }
-    function base(){ return document.getElementById("apiUrl").value.replace(/\/$/,""); }
-    async function api(path, opts={}){ const r=await fetch(base()+path, {headers:{"Content-Type":"application/json"}, ...opts}); if(!r.ok) throw new Error(await r.text()); return r.json(); }
+    let token = "";
     let cache = [];
-    async function criar(){
-      if(!apiAvailable){ 
-        const t={id:cache.length+1, subject:document.getElementById("tSubject").value, body:document.getElementById("tBody").value, customer:document.getElementById("tCustomer").value, priority:document.getElementById("tPriority").value, source:document.getElementById("tSource").value, sector:document.getElementById("tSector").value, status:"open", category:"general", opened_by:document.getElementById("tCustomer").value, assignee:"", progress:10, resolution_hours:0 };
-        cache.unshift(t); renderTable(cache); drawCharts(cache); carregarMetricasOffline(cache); return;
-      }
-      const body={ subject: document.getElementById("tSubject").value, body: document.getElementById("tBody").value, customer: document.getElementById("tCustomer").value, priority: document.getElementById("tPriority").value, source: document.getElementById("tSource").value, sector: document.getElementById("tSector").value };
-      try { await api("/tickets/",{method:"POST",body:JSON.stringify(body)}); listar(); carregarMetricas(); } catch(e){ alert(e.message); }
-    }
-    async function listar(){
-      if(apiAvailable){
-        const st=document.getElementById("filtroStatus").value;
-        const q = st ? "?status="+st : "";
-        try {
-          const data=await api("/tickets/"+q);
-          cache=data;
-          renderTable(data);
-          drawCharts(data);
-          carregarPrio();
-          carregarMetricas();
-          carregarSLA();
-          carregarCanal();
-          return;
-        } catch(e){}
-      }
-      if(embeddedData){
-        cache=embeddedData;
-        renderTable(embeddedData);
-        drawCharts(embeddedData);
-        carregarMetricasOffline(embeddedData);
-      }
-    }
-    function renderTable(data){
-      document.getElementById("tbody").innerHTML = data.map(t=>`<tr class="border-b border-gray-700 hover:bg-gray-700/50"><td class="px-3 py-2">${t.id}</td><td class="px-3 py-2"><button onclick="openModal(${t.id})" class="text-rose-400 hover:underline">${t.subject}</button></td><td class="px-3 py-2">${t.sector||'-'}</td><td class="px-3 py-2">${t.source||'-'}</td><td class="px-3 py-2">${t.priority}</td><td class="px-3 py-2">${t.status}</td><td class="px-3 py-2 space-x-1"><button onclick="triage(${t.id})" class="bg-blue-600 hover:bg-blue-700 px-2 py-1 rounded text-xs">Triar</button><button onclick="resolve(${t.id})" class="bg-green-600 hover:bg-green-700 px-2 py-1 rounded text-xs">Resolver</button><button onclick="escalate(${t.id})" class="bg-purple-600 hover:bg-purple-700 px-2 py-1 rounded text-xs">Escalar</button></td></tr>`).join("");
-    }
-    async function triage(id){ 
-      if(apiAvailable){ await api("/tickets/"+id+"/triage",{method:"POST"}); listar(); carregarMetricas(); return; }
-      const t=cache.find(x=>x.id===id); if(t){ t.status="open"; t.category="triaged"; t.assignee="Agente IA"; t.progress=40; } renderTable(cache); drawCharts(cache); 
-    }
-    async function resolve(id){ 
-      if(apiAvailable){ await api("/tickets/"+id+"/resolve",{method:"POST"}); listar(); carregarMetricas(); return; }
-      const t=cache.find(x=>x.id===id); if(t){ t.status="resolved"; t.progress=100; t.resolution_hours=24; } renderTable(cache); drawCharts(cache); carregarMetricasOffline(cache);
-    }
-    async function escalate(id){ 
-      if(apiAvailable){ await api("/tickets/"+id+"/escalate",{method:"POST"}); listar(); carregarMetricas(); return; }
-      const t=cache.find(x=>x.id===id); if(t){ t.status="escalated"; t.assignee="Humano (N2)"; t.progress=60; } renderTable(cache); drawCharts(cache); carregarMetricasOffline(cache);
-    }
-    function drawCharts(data){
-      const cats={}, sts={};
-      data.forEach(t=>{ cats[t.category]=(cats[t.category]||0)+1; sts[t.status]=(sts[t.status]||0)+1; });
-      if(window._c1) window._c1.destroy(); if(window._c2) window._c2.destroy();
-      window._c1=new Chart(document.getElementById("chartCat"),{type:"pie",data:{labels:Object.keys(cats),datasets:[{data:Object.values(cats),backgroundColor:["#f43f5e","#3b82f6","#22c55e","#a855f7","#eab308"]}]},options:{plugins:{legend:{labels:{color:"#9ca3af"}}}}});
-      window._c2=new Chart(document.getElementById("chartStatus"),{type:"bar",data:{labels:Object.keys(sts),datasets:[{data:Object.values(sts),backgroundColor:"#f43f5e"}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#9ca3af"}},y:{ticks:{color:"#9ca3af"}}}}});
-    }
-    async function carregarPrio(){
-      if(!apiAvailable){ return; }
-      try {
-        const d=await api("/tickets/metrics/por-prioridade");
-        if(window._c3) window._c3.destroy();
-        window._c3=new Chart(document.getElementById("chartPrio"),{type:"doughnut",data:{labels:d.map(x=>x.prioridade),datasets:[{data:d.map(x=>x.total),backgroundColor:["#22c55e","#eab308","#f97316","#ef4444"]}]},options:{plugins:{legend:{labels:{color:"#9ca3af"}}}}});
-      } catch(e){}
-    }
-    async function carregarSLA(){
-      if(!apiAvailable) return;
-      try { const d=await api("/tickets/metrics/sla"); document.getElementById("sla").textContent=JSON.stringify(d,null,2); } catch(e){}
-    }
-    async function carregarCanal(){
-      if(!apiAvailable) return;
-      try {
-        const d=await api("/tickets/metrics/por-canal");
-        if(window._c4) window._c4.destroy();
-        window._c4=new Chart(document.getElementById("chartCanal"),{type:"bar",data:{labels:d.map(x=>x.canal),datasets:[{data:d.map(x=>x.total),backgroundColor:"#06b6d4"}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#9ca3af"}},y:{ticks:{color:"#9ca3af"}}}}});
-      } catch(e){}
-    }
-    function carregarMetricasOffline(data){
-      document.getElementById("kTotal").textContent=data.length;
-      document.getElementById("kAbertos").textContent=data.filter(t=>t.status==="open").length;
-      document.getElementById("kResolvidos").textContent=data.filter(t=>t.status==="resolved").length;
-      document.getElementById("kEscalados").textContent=data.filter(t=>t.status==="escalated").length;
-      if(window._c3) window._c3.destroy();
-      const pc={}; data.forEach(t=>{ pc[t.priority]=(pc[t.priority]||0)+1; });
-      window._c3=new Chart(document.getElementById("chartPrio"),{type:"doughnut",data:{labels:Object.keys(pc),datasets:[{data:Object.values(pc),backgroundColor:["#22c55e","#eab308","#f97316","#ef4444"]}]},options:{plugins:{legend:{labels:{color:"#9ca3af"}}}}});
-    }
     let modalTicketId = null;
-    function openModal(id){
-      const t = cache.find(x=>x.id===id);
-      if(!t) return;
-      modalTicketId = id;
-      document.getElementById("modalTitle").textContent = t.subject;
-      document.getElementById("modalBody").innerHTML = `
-        <p><b>ID:</b> ${t.id}</p>
-        <p><b>Cliente:</b> ${t.customer}</p>
-        <p><b>Aberto por:</b> ${t.opened_by || t.customer}</p>
-        <p><b>Setor:</b> ${t.sector || '-'}</p>
-        <p><b>Origem:</b> ${t.source || '-'}</p>
-        <p><b>Categoria:</b> ${t.category}</p>
-        <p><b>Prioridade:</b> ${t.priority}</p>
-        <p><b>Status:</b> ${t.status}</p>
-        <p><b>Quem resolve:</b> ${t.assignee || "Nao atribuido"}</p>
-        <p><b>Progresso:</b> ${t.progress}%</p>
-        <p><b>Tempo estimado:</b> ${t.resolution_hours || 0}h</p>
-        <p><b>Descricao:</b> ${t.body}</p>
-      `;
-      document.getElementById("modal").classList.remove("hidden");
-      document.getElementById("modal").classList.add("flex");
+    const palette = ["#9c4d2f", "#bd8574", "#c8964c", "#65784c", "#78608a", "#587d8d"];
+
+    function base() { return document.getElementById("apiUrl").value.replace(/\/$/, ""); }
+    function setStatus(online, text) {
+      apiAvailable = online;
+      document.getElementById("statusDot").className = online ? "dot online" : "dot";
+      document.getElementById("statusText").textContent = text;
     }
-    function closeModal(){
-      document.getElementById("modal").classList.add("hidden");
-      document.getElementById("modal").classList.remove("flex");
+    function setMessage(text) { document.getElementById("message").textContent = text; }
+    async function checkApi() {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 2000);
+        const response = await fetch(base() + "/health", {signal: controller.signal});
+        clearTimeout(timeout);
+        setStatus(response.ok, response.ok ? "API disponível" : "API indisponível");
+      } catch (error) { setStatus(false, "Modo demonstrativo"); }
     }
-    async function modalAction(action){
-      if(!modalTicketId) return;
-      if(apiAvailable){
-        if(action==="triage") await api("/tickets/"+modalTicketId+"/triage",{method:"POST"});
-        if(action==="resolve") await api("/tickets/"+modalTicketId+"/resolve",{method:"POST"});
-        if(action==="escalate") await api("/tickets/"+modalTicketId+"/escalate",{method:"POST"});
-      } else {
-        const t=cache.find(x=>x.id===modalTicketId);
-        if(t){
-          if(action==="triage"){ t.status="open"; t.category="triaged"; t.assignee="Agente IA"; t.progress=40; }
-          if(action==="resolve"){ t.status="resolved"; t.progress=100; t.resolution_hours=24; }
-          if(action==="escalate"){ t.status="escalated"; t.assignee="Humano (N2)"; t.progress=60; }
-        }
+    async function api(path, options = {}) {
+      const headers = new Headers(options.headers || {});
+      if (options.body && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+      const response = await fetch(base() + path, {...options, headers});
+      if (!response.ok) throw new Error(await response.text());
+      return response.status === 204 ? null : response.json();
+    }
+    async function login() {
+      try {
+        const response = await fetch(base() + "/auth/login", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({username: document.getElementById("username").value, password: document.getElementById("password").value})
+        });
+        if (!response.ok) throw new Error("Credenciais inválidas ou API indisponível.");
+        token = (await response.json()).access_token;
+        document.getElementById("password").value = "";
+        setStatus(true, "Sessão autenticada");
+        await listar();
+      } catch (error) { setStatus(false, error.message); }
+    }
+    async function loadEmbedded() {
+      try { embeddedData = await (await fetch("data.json")).json(); }
+      catch (error) { embeddedData = null; }
+    }
+    function filteredTickets(data) {
+      const status = document.getElementById("filtroStatus").value;
+      const query = document.getElementById("search").value.trim().toLowerCase();
+      return data.filter(ticket => (!status || ticket.status === status) &&
+        (!query || `${ticket.subject} ${ticket.customer} ${ticket.sector}`.toLowerCase().includes(query)));
+    }
+    async function criar(event) {
+      event.preventDefault();
+      const ticket = {
+        subject: document.getElementById("tSubject").value.trim(),
+        body: document.getElementById("tBody").value,
+        customer: document.getElementById("tCustomer").value.trim() || "anonimo",
+        priority: document.getElementById("tPriority").value,
+        source: document.getElementById("tSource").value,
+        sector: document.getElementById("tSector").value
+      };
+      if (apiAvailable && token) {
+        try {
+          await api("/tickets/", {method: "POST", body: JSON.stringify(ticket)});
+          document.getElementById("ticketForm").reset();
+          setMessage("Chamado registrado.");
+          await listar();
+        } catch (error) { setMessage(error.message); }
+        return;
       }
-      closeModal(); listar();
+      const item = {...ticket, id: Date.now(), status: "open", category: "general", opened_by: ticket.customer, assignee: "", progress: 10, resolution_hours: 0};
+      cache.unshift(item);
+      document.getElementById("ticketForm").reset();
+      setMessage("Chamado adicionado apenas à demonstração local; entre para persistir pela API.");
+      renderTable(cache);
+      drawCharts(cache);
+      carregarMetricasOffline(cache);
     }
-    (async()=>{ await checkApi(); await loadEmbedded(); listar(); if(apiAvailable){ carregarPrio(); carregarMetricas(); } })();
+    async function listar() {
+      if (apiAvailable && token) {
+        const status = document.getElementById("filtroStatus").value;
+        try {
+          cache = await api("/tickets/" + (status ? `?status=${encodeURIComponent(status)}` : ""));
+          renderTable(cache);
+          drawCharts(cache);
+          await carregarMetricas();
+          return;
+        } catch (error) { setMessage(error.message); }
+      }
+      if (embeddedData) {
+        cache = embeddedData;
+        renderTable(cache);
+        drawCharts(cache);
+        carregarMetricasOffline(cache);
+        document.getElementById("summary").textContent = "Dados demonstrativos: alterações não são salvas.";
+      }
+    }
+    function statusLabel(status) { return ({open:"Aberto", resolved:"Resolvido", escalated:"Escalado"})[status] || status; }
+    function priorityLabel(priority) { return ({low:"Baixa", medium:"Média", high:"Alta", critical:"Crítica"})[priority] || priority; }
+    function renderTable(data) {
+      const tbody = document.getElementById("tbody");
+      tbody.replaceChildren();
+      filteredTickets(data).forEach(ticket => {
+        const row = document.createElement("tr");
+        [ticket.id, null, ticket.sector || "—", ticket.source || "—", null, null, null].forEach((value, index) => {
+          const cell = document.createElement("td");
+          if (index === 1) {
+            const subject = document.createElement("button");
+            subject.type = "button";
+            subject.className = "subject";
+            subject.textContent = ticket.subject;
+            subject.addEventListener("click", () => openModal(ticket.id));
+            cell.appendChild(subject);
+          } else if (index === 4 || index === 5) {
+            const badge = document.createElement("span");
+            badge.className = "badge" + (index === 5 ? ` ${ticket.status}` : "");
+            badge.textContent = index === 4 ? priorityLabel(ticket.priority) : statusLabel(ticket.status);
+            cell.appendChild(badge);
+          } else if (index === 6) {
+            const actions = document.createElement("div");
+            actions.className = "actions";
+            [["triage","Classificar"],["resolve","Resolver"],["escalate","Escalar"]].forEach(([action,label]) => {
+              const button = document.createElement("button");
+              button.type = "button";
+              button.className = "action";
+              button.textContent = label;
+              button.addEventListener("click", () => runAction(ticket.id, action));
+              actions.appendChild(button);
+            });
+            cell.appendChild(actions);
+          } else cell.textContent = String(value);
+          row.appendChild(cell);
+        });
+        tbody.appendChild(row);
+      });
+    }
+    async function runAction(id, action) {
+      if (apiAvailable && token) {
+        try { await api(`/tickets/${id}/${action}`, {method: "POST"}); await listar(); }
+        catch (error) { setMessage(error.message); }
+        return;
+      }
+      const ticket = cache.find(item => item.id === id);
+      if (!ticket) return;
+      if (action === "triage") {
+        const text = `${ticket.subject} ${ticket.body}`.toLowerCase();
+        ticket.category = /reembolso|cobran[cç]a|refund/.test(text) ? "billing" : /senha|login|acesso/.test(text) ? "account" : /erro|bug/.test(text) ? "technical" : "general";
+        ticket.assignee = "Triagem";
+        ticket.progress = 40;
+      } else if (action === "resolve") {
+        ticket.status = "resolved";
+        ticket.progress = 100;
+      } else {
+        ticket.status = "escalated";
+        ticket.assignee = "Equipe especializada";
+        ticket.progress = 60;
+      }
+      renderTable(cache);
+      drawCharts(cache);
+      carregarMetricasOffline(cache);
+      if (modalTicketId === id) openModal(id);
+    }
+    function openModal(id) {
+      const ticket = cache.find(item => item.id === id);
+      if (!ticket) return;
+      modalTicketId = id;
+      document.getElementById("modalTitle").textContent = ticket.subject;
+      const body = document.getElementById("modalBody");
+      body.replaceChildren();
+      [["Chamado", ticket.id],["Solicitante", ticket.customer],["Aberto por", ticket.opened_by || ticket.customer],["Setor", ticket.sector || "—"],["Canal", ticket.source || "—"],["Categoria", ticket.category],["Prioridade", priorityLabel(ticket.priority)],["Status", statusLabel(ticket.status)],["Responsável", ticket.assignee || "Não atribuído"],["Progresso", `${ticket.progress || 0}%`],["Tempo registrado", `${ticket.resolution_hours || 0} h`],["Descrição", ticket.body || "Sem descrição"]].forEach(([label,value], index) => {
+        const item = document.createElement("p");
+        if (index === 11) item.className = "wide";
+        const strong = document.createElement("strong");
+        strong.textContent = `${label}: `;
+        item.append(strong, document.createTextNode(String(value)));
+        body.appendChild(item);
+      });
+      const dialog = document.getElementById("modal");
+      if (!dialog.open) dialog.showModal();
+    }
+    function closeModal() {
+      const dialog = document.getElementById("modal");
+      if (dialog.open) dialog.close();
+    }
+    async function modalAction(action) {
+      if (!modalTicketId) return;
+      await runAction(modalTicketId, action);
+      closeModal();
+    }
+    function chartOptions() {
+      if (window.Chart) Chart.defaults.color = "#827871";
+      return {plugins:{legend:{position:"bottom", labels:{boxWidth:10, font:{size:10}}}}};
+    }
+    function replaceChart(name, id, type, labels, values, colors = palette) {
+      if (!window.Chart) return;
+      if (window[name]) window[name].destroy();
+      window[name] = new Chart(document.getElementById(id), {
+        type,
+        data:{labels, datasets:[{data:values, backgroundColor:colors, borderColor:colors, borderRadius:5}]},
+        options:{...chartOptions(), ...(type === "bar" ? {scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:"#eee9e2"}}}} : {})}
+      });
+    }
+    function countsBy(data, field) {
+      return data.reduce((counts, ticket) => {
+        const key = ticket[field] || "Não informado";
+        counts[key] = (counts[key] || 0) + 1;
+        return counts;
+      }, {});
+    }
+    function drawCharts(data) {
+      const category = countsBy(data, "category");
+      const status = countsBy(data, "status");
+      const priority = countsBy(data, "priority");
+      const source = countsBy(data, "source");
+      replaceChart("_categoryChart","chartCat","doughnut",Object.keys(category),Object.values(category));
+      replaceChart("_statusChart","chartStatus","bar",Object.keys(status).map(statusLabel),Object.values(status),[varColor("--copper"),varColor("--olive"),"#78608a"]);
+      replaceChart("_priorityChart","chartPrio","doughnut",Object.keys(priority).map(priorityLabel),Object.values(priority),[varColor("--olive"),varColor("--gold"),varColor("--clay"),varColor("--red")]);
+      replaceChart("_channelChart","chartCanal","bar",Object.keys(source),Object.values(source),[varColor("--copper"),varColor("--gold"),varColor("--olive"),"#78608a"]);
+    }
+    function varColor(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+    function carregarMetricasOffline(data) {
+      document.getElementById("kTotal").textContent = data.length;
+      document.getElementById("kAbertos").textContent = data.filter(ticket => ticket.status === "open").length;
+      document.getElementById("kResolvidos").textContent = data.filter(ticket => ticket.status === "resolved").length;
+      document.getElementById("kEscalados").textContent = data.filter(ticket => ticket.status === "escalated").length;
+      document.getElementById("sla").textContent = "Indicadores do conjunto demonstrativo. Conecte à API para métricas operacionais.";
+    }
+    async function carregarMetricas() {
+      const [summary, sla] = await Promise.all([api("/tickets/metrics/resumo"), api("/tickets/metrics/sla")]);
+      document.getElementById("kTotal").textContent = summary.total;
+      document.getElementById("kAbertos").textContent = summary.abertos;
+      document.getElementById("kResolvidos").textContent = summary.por_status.resolved || 0;
+      document.getElementById("kEscalados").textContent = summary.por_status.escalated || 0;
+      document.getElementById("summary").textContent = JSON.stringify(summary, null, 2);
+      document.getElementById("sla").textContent = JSON.stringify(sla, null, 2);
+    }
+    document.getElementById("ticketForm").addEventListener("submit", criar);
+    (async () => { await checkApi(); await loadEmbedded(); await listar(); })();
   </script>
-  <div id="modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
-    <div class="bg-gray-800 rounded-xl p-6 max-w-lg w-full mx-4 border border-gray-700">
-      <div class="flex justify-between items-center mb-4">
-        <h3 id="modalTitle" class="text-lg font-bold text-rose-400"></h3>
-        <button onclick="closeModal()" class="text-gray-400 hover:text-white text-xl">&times;</button>
-      </div>
-      <div id="modalBody" class="space-y-2 text-sm"></div>
-      <div class="mt-4 flex gap-2">
-        <button onclick="modalAction('triage')" class="bg-blue-600 hover:bg-blue-700 px-3 py-1 rounded text-xs">Triar</button>
-        <button onclick="modalAction('resolve')" class="bg-green-600 hover:bg-green-700 px-3 py-1 rounded text-xs">Resolver</button>
-        <button onclick="modalAction('escalate')" class="bg-purple-600 hover:bg-purple-700 px-3 py-1 rounded text-xs">Escalar</button>
-      </div>
-    </div>
-  </div>
 </body>
 </html>

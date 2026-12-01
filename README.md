@@ -1,84 +1,119 @@
 # Atendimento e Chamados
 
-[![Python](https://img.shields.io/badge/Python-3.12+-blue?logo=python)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
-[![Tests](https://img.shields.io/badge/tests-3%20passing-brightgreen)](#testes)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-online-blue)](https://millerrn01.github.io/atendimento-chamados/)
+API e painel web para registrar, acompanhar e organizar chamados de atendimento. Inclui triagem por regras, histórico de alterações, métricas e uma demonstração de integração MCP.
 
-Sistema de **atendimento e gestão de chamados** com triagem automática por IA, persistência em SQLite e servidor MCP.
-
+[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 ## Funcionalidades
-- CRUD de tickets
-- Triagem automática (classificação por categoria e prioridade)
-- Escalonamento e resolução
-- Métricas de atendimento (por status e categoria)
-- Servidor MCP (KB, memória de longo prazo)
-- Frontend responsivo (Tailwind) no GitHub Pages
 
-## Stack
-FastAPI, SQLAlchemy, SQLite, LangGraph, LangChain, ChromaDB, FastMCP, pytest
+- Criação, consulta, triagem, escalonamento e resolução de chamados.
+- Histórico de alterações e métricas por status, categoria, canal, prioridade e SLA.
+- Validação de entrada para assunto, prioridade, canal e setor.
+- Autenticação por token Bearer; chave de API opcional.
+- Interface estática responsiva com modo de demonstração quando a API não está configurada.
+- Servidor MCP de exemplo para busca de conhecimento e memória em processo.
 
-## Arquitetura
+A triagem da API é baseada em regras de palavras-chave; não é uma classificação feita por um modelo de IA. Os stores do servidor MCP são em memória e ilustrativos. A API usa SQLite por padrão, mas uma instalação padrão do Render sem disco persistente pode perder o banco local após reinicializações ou novos deploys.
+
+## Tecnologias
+
+Python, FastAPI, SQLAlchemy, SQLite, Pydantic, PyJWT, FastMCP, pytest e httpx.
+
+## Estrutura
+
+```text
+.
+├── config/             # configuração da aplicação
+├── data/               # banco e dataset de demonstração locais
+├── docs/               # interface estática
+├── src/api/            # endpoints HTTP
+├── src/mcp/            # ferramentas MCP de demonstração
+├── src/models/         # modelos e entidades
+├── tests/              # testes de API
+├── .env.example        # modelo de configuração local
+└── render.yaml         # configuração de deploy no Render
 ```
-src/
-  api/        # rotas FastAPI (tickets)
-  models/     # modelos SQLAlchemy (Ticket)
-  database.py # engine e sessão
-  mcp/        # servidor MCP (kb, account, memory)
-  agents/     # agentes de IA (extensível)
-  rag/        # RAG (extensível)
-tests/
-docs/         # frontend (GitHub Pages)
-data/         # datasets reais
-```
 
-## Como iniciar
+## Requisitos
+
+- Python 3.12 ou superior.
+- Dependências listadas em `requirements.txt`.
+
+## Configuração e execução local
+
+No PowerShell:
+
 ```powershell
-cd "E:\Projetos\4 - Atendimento e Chamados"
-python iniciar.py
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-## Endpoints principais
+Edite `.env` antes de iniciar. Defina `JWT_SECRET` como um valor aleatório exclusivo com pelo menos 32 caracteres e configure `ADMIN_USER` e uma `ADMIN_PASS` forte com pelo menos 12 caracteres. Os valores de exemplo são placeholders e a API recusa iniciar com eles.
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn src.api.main:app --reload --port 8003
+```
+
+- API: <http://127.0.0.1:8003>
+- OpenAPI: <http://127.0.0.1:8003/docs>
+- Health check: <http://127.0.0.1:8003/health>
+- Interface: abra `docs/index.html` no navegador e configure a URL da API, se necessário.
+
+### Variáveis de ambiente principais
+
+| Variável | Finalidade |
+|---|---|
+| `JWT_SECRET` | Chave exclusiva para assinar tokens; mínimo de 32 caracteres |
+| `ADMIN_USER`, `ADMIN_PASS` | Credenciais usadas em `POST /auth/login` |
+| `API_KEY` | Chave opcional para autenticação via `X-API-Key` |
+| `CORS_ORIGINS` | Origens permitidas, separadas por vírgula |
+| `ENVIRONMENT` | Use `production` no ambiente de produção |
+| `DATABASE_URL` | URL SQLAlchemy; padrão `sqlite:///./data/chamados.db` |
+
+O login retorna um token Bearer. As demais rotas protegidas exigem `Authorization: Bearer <token>` ou a chave configurada em `X-API-Key`. Em produção, configure origens CORS específicas; a aplicação recusa iniciar com wildcard.
+
+## Endpoints
+
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | /health | Status |
-| GET | /tickets/ | Listar tickets |
-| POST | /tickets/ | Criar ticket |
-| GET | /tickets/{id} | Obter ticket |
-| POST | /tickets/{id}/triage | Triagem automática |
-| POST | /tickets/{id}/resolve | Resolver |
-| POST | /tickets/{id}/escalate | Escalar |
-| GET | /tickets/metrics/resumo | Métricas |
+| `GET` | `/health` | Estado da API |
+| `POST` | `/auth/login` | Obter token de acesso |
+| `GET` | `/tickets/` | Listar chamados; aceita filtro por status |
+| `POST` | `/tickets/` | Criar chamado |
+| `GET` | `/tickets/{id}` | Consultar chamado |
+| `POST` | `/tickets/{id}/triage` | Aplicar triagem por regras |
+| `POST` | `/tickets/{id}/escalate` | Escalonar para atendimento N2 |
+| `POST` | `/tickets/{id}/resolve` | Resolver chamado |
+| `GET` | `/tickets/{id}/history` | Consultar histórico |
+| `GET` | `/tickets/config/opcoes` | Listar setores, canais e prioridades permitidos |
+| `GET` | `/tickets/metrics/resumo` | Totais por status e categoria |
+| `GET` | `/tickets/metrics/por-prioridade` | Totais por prioridade |
+| `GET` | `/tickets/metrics/por-canal` | Totais por canal |
+| `GET` | `/tickets/metrics/sla` | Resolução e tempo médio |
+
+## Servidor MCP
+
+O servidor MCP incluído é um exemplo local. Busca, ingestão de documentos e memória usam estruturas em memória, sem persistência entre reinicializações.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.mcp.server
+```
 
 ## Testes
+
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 ```
-Resultado: 3 testes passando.
 
-## Dados reais
-- `data/support_tickets.csv` (dataset de tickets de suporte)
+## Deploy e links
 
-## Agentes e MCPs recomendados
-Agentops, Universal-Decision-Agent, ticket-triage-agent, helpdesk-agent, zendesk-mcp, topdesk-mcp
+- Repositório: <https://github.com/MillerRN01/atendimento-chamados>
+- Interface: <https://millerrn01.github.io/atendimento-chamados/>
+- API: configuração de serviço no Render por `render.yaml`.
 
-## Segurança
-- Segredos via `.env`
-- CORS configurável
-- API key opcional via `X-API-Key`
-- Validação com Pydantic
-
-## Links
-- Repositório: https://github.com/MillerRN01/atendimento-chamados
-- GitHub Pages: https://millerrn01.github.io/atendimento-chamados/
+Para persistir o banco SQLite no Render, configure um disco persistente ou use um banco gerenciado e ajuste `DATABASE_URL`.
 
 ## Licença
-MIT
-path: E:\Projetos\4 - Atendimento e Chamados\README.md
-## Deploy (Docker)
-`ash
-docker build -t app .
-docker run -p 8000:8000 app
-`
-Para GitHub Pages, o frontend esta em docs/ e consome a API via URL configuravel no topo da pagina.
+
+O repositório ainda não contém um arquivo de licença. Os termos de uso e redistribuição precisam ser definidos pelos mantenedores antes de declarar uma licença.
