@@ -21,6 +21,10 @@ class TicketOut(TicketIn):
     id: int
     status: str = "open"
     category: str = "general"
+    assignee: str = ""
+    opened_by: str = ""
+    resolution_hours: float = 0.0
+    progress: int = 0
     created_at: Optional[datetime] = None
 
 
@@ -34,7 +38,7 @@ def listar(status: Optional[str] = None, db: Session = Depends(get_db)):
 
 @router.post("/", response_model=TicketOut, status_code=201)
 def criar(t: TicketIn, db: Session = Depends(get_db)):
-    obj = Ticket(**t.model_dump())
+    obj = Ticket(**t.model_dump(), opened_by=t.customer, progress=10)
     db.add(obj)
     db.commit()
     db.refresh(obj)
@@ -65,6 +69,8 @@ def triage(tid: int, db: Session = Depends(get_db)):
         obj.priority = "high"
     else:
         obj.category = "general"
+    obj.assignee = "Agente IA"
+    obj.progress = 40
     db.commit()
     db.refresh(obj)
     return obj
@@ -76,6 +82,8 @@ def escalate(tid: int, db: Session = Depends(get_db)):
     if not obj:
         raise HTTPException(404, "Ticket nao encontrado")
     obj.status = "escalated"
+    obj.assignee = "Humano (N2)"
+    obj.progress = 60
     db.commit()
     db.refresh(obj)
     return obj
@@ -87,6 +95,8 @@ def resolve(tid: int, db: Session = Depends(get_db)):
     if not obj:
         raise HTTPException(404, "Ticket nao encontrado")
     obj.status = "resolved"
+    obj.progress = 100
+    obj.resolution_hours = 24.0
     db.commit()
     db.refresh(obj)
     return obj

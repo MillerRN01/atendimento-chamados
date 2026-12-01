@@ -78,6 +78,10 @@ def seed_data():
                     priority=priority,
                     status=status,
                     category=(row.get("Ticket Type") or "general").lower().replace(" ", "_"),
+                    opened_by=row.get("Customer Name") or "anonimo",
+                    assignee="Agente IA" if status != "open" else "",
+                    progress=100 if status == "resolved" else (60 if status == "escalated" else 10),
+                    resolution_hours=float(row.get("Resolution Hours") or 0) if row.get("Resolution Hours") else 0.0,
                 )
                 db.add(ticket)
                 count += 1
