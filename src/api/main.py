@@ -1,8 +1,13 @@
+import csv
+from pathlib import Path
+
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 
 from config.settings import get_settings
-from src.database import init_db
+from src.database import init_db, SessionLocal
+from src.models.entities import Ticket
 from src.api.tickets import router as tickets_router
 
 settings = get_settings()
@@ -30,9 +35,44 @@ async def api_key_guard(request: Request, call_next):
 app.include_router(tickets_router)
 
 
+def seed_data():
+    db = SessionLocal()
+    try:
+        if db.query(Ticket).count() > 0:
+            return
+        csv_path = Path(__file__).resolve().parents[2] / "data" / "support_tickets.csv"
+        if not csv_path.exists():
+            return
+        prio_map = {"low": "low", "medium": "medium", "high": "high", "critical": "critical"}
+        status_map = {"open": "open", "closed": "resolved", "resolved": "resolved", "pending": "open"}
+        with open(csv_path, newline="", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            count = 0
+            for row in reader:
+                if count >= 200:
+                    break
+                priority = prio_map.get((row.get("Ticket Priority") or "").lower(), "medium")
+                status = status_map.get((row.get("Ticket Status") or "").lower(), "open")
+                ticket = Ticket(
+                    subject=row.get("Ticket Subject") or "Sem assunto",
+                    body=row.get("Ticket Description") or "",
+                    customer=row.get("Customer Name") or "anonimo",
+                    priority=priority,
+                    status=status,
+                    category=(row.get("Ticket Type") or "general").lower().replace(" ", "_"),
+                )
+                db.add(ticket)
+                count += 1
+        db.commit()
+        print(f"Seed de {count} tickets concluido.")
+    finally:
+        db.close()
+
+
 @app.on_event("startup")
 def on_startup():
     init_db()
+    seed_data()
 
 
 @app.get("/health")
@@ -40,6 +80,6 @@ def health():
     return {"status": "ok", "app": settings.app_name}
 
 
-@app.get("/")
+@app.get("/", response_class=HTMLResponse)
 def root():
-    return {"message": "Atendimento e Chamados API - use /docs"}
+    return "<html><body style='font-family:sans-serif;padding:2rem'><h1>API online</h1><p>Documentacao em <a href='/docs'>/docs</a></p></body></html>"
