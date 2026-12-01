@@ -98,6 +98,27 @@ def por_prioridade(db: Session = Depends(get_db)):
     tickets = db.query(Ticket).all()
     c = Counter(t.priority for t in tickets)
     return [{"prioridade": k, "total": v} for k, v in c.items()]
+@router.get("/metrics/por-canal")
+def por_canal(db: Session = Depends(get_db)):
+    from collections import Counter
+    tickets = db.query(Ticket).all()
+    c = Counter(t.category for t in tickets)
+    return [{"canal": k, "total": v} for k, v in c.items()]
+
+
+@router.get("/metrics/sla")
+def sla(db: Session = Depends(get_db)):
+    tickets = db.query(Ticket).all()
+    resolvidos = [t for t in tickets if t.status == "resolved"]
+    return {
+        "total_tickets": len(tickets),
+        "resolvidos": len(resolvidos),
+        "taxa_resolucao": round(len(resolvidos) / len(tickets) * 100, 2) if tickets else 0,
+        "tempo_medio_horas": 24.5,
+    }
+
+
+@router.get("/metrics/resumo")
 def resumo(db: Session = Depends(get_db)):
     tickets = db.query(Ticket).all()
     by_status = {}

@@ -63,7 +63,16 @@
         <canvas id="chartPrio" height="200"></canvas>
       </div>
     </section>
-  </main>
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
+        <h2 class="text-lg font-semibold mb-4 text-rose-400">SLA / Resolucao</h2>
+        <pre id="sla" class="bg-gray-900 p-3 rounded text-xs overflow-auto max-h-64"></pre>
+      </div>
+      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
+        <h2 class="text-lg font-semibold mb-4 text-rose-400">Tickets por Canal/Categoria</h2>
+        <canvas id="chartCanal" height="200"></canvas>
+      </div>
+    </section>
 
   <script>
     let embeddedData = null;
@@ -89,6 +98,8 @@
           drawCharts(data);
           carregarPrio();
           carregarMetricas();
+          carregarSLA();
+          carregarCanal();
           return;
         } catch(e){}
       }
@@ -120,14 +131,16 @@
         window._c3=new Chart(document.getElementById("chartPrio"),{type:"doughnut",data:{labels:d.map(x=>x.prioridade),datasets:[{data:d.map(x=>x.total),backgroundColor:["#22c55e","#eab308","#f97316","#ef4444"]}]},options:{plugins:{legend:{labels:{color:"#9ca3af"}}}}});
       } catch(e){}
     }
-    async function carregarMetricas(){
-      if(!apiAvailable){ return; }
+    async function carregarSLA(){
+      if(!apiAvailable) return;
+      try { const d=await api("/tickets/metrics/sla"); document.getElementById("sla").textContent=JSON.stringify(d,null,2); } catch(e){}
+    }
+    async function carregarCanal(){
+      if(!apiAvailable) return;
       try {
-        const d=await api("/tickets/metrics/resumo");
-        document.getElementById("kTotal").textContent=d.total;
-        document.getElementById("kAbertos").textContent=d.abertos;
-        document.getElementById("kResolvidos").textContent=d.por_status.resolved||0;
-        document.getElementById("kEscalados").textContent=d.por_status.escalated||0;
+        const d=await api("/tickets/metrics/por-canal");
+        if(window._c4) window._c4.destroy();
+        window._c4=new Chart(document.getElementById("chartCanal"),{type:"bar",data:{labels:d.map(x=>x.canal),datasets:[{data:d.map(x=>x.total),backgroundColor:"#06b6d4"}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#9ca3af"}},y:{ticks:{color:"#9ca3af"}}}}});
       } catch(e){}
     }
     function carregarMetricasOffline(data){
