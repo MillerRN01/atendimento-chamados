@@ -135,6 +135,16 @@ def sla(db: Session = Depends(get_db)):
     }
 
 
+@router.get("/config/opcoes")
+def opcoes():
+    return {
+        "setores": ["financeiro", "rh", "almoxarifado", "ti", "vendas", "juridico", "marketing"],
+        "origens": ["email", "phone", "whatsapp", "web", "chat"],
+        "prioridades": ["low", "medium", "high", "critical"],
+        "status": ["open", "resolved", "escalated"],
+    }
+
+
 @router.get("/{tid}/history")
 def history(tid: int, db: Session = Depends(get_db)):
     items = db.query(TicketHistory).filter(TicketHistory.ticket_id == tid).order_by(TicketHistory.created_at).all()
