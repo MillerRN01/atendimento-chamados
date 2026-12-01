@@ -1,4 +1,5 @@
 import csv
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, Request, HTTPException
@@ -9,6 +10,7 @@ from config.settings import get_settings
 from src.database import init_db, SessionLocal
 from src.models.entities import Ticket
 from src.api.tickets import router as tickets_router
+from src.api.auth import router as auth_router
 
 settings = get_settings()
 
@@ -25,13 +27,25 @@ app.add_middleware(
 
 
 @app.middleware("http")
-async def api_key_guard(request: Request, call_next):
-    if settings.api_key and request.url.path not in ("/health", "/"):
-        if request.headers.get("X-API-Key") != settings.api_key:
-            raise HTTPException(status_code=401, detail="API key invalida ou ausente")
-    return await call_next(request)
+async def auth_guard(request: Request, call_next):
+    if request.url.path in ("/health", "/", "/docs", "/openapi.json", "/auth/login"):
+        return await call_next(request)
+    if settings.api_key and request.headers.get("X-API-Key") == settings.api_key:
+        return await call_next(request)
+    auth = request.headers.get("Authorization", "")
+    if auth.startswith("Bearer "):
+        try:
+            import jwt
+            jwt.decode(auth[7:], os.getenv("JWT_SECRET", "change-me-in-production"), algorithms=["HS256"])
+            return await call_next(request)
+        except Exception:
+            pass
+    if not settings.api_key and not os.getenv("JWT_SECRET"):
+        return await call_next(request)
+    raise HTTPException(status_code=401, detail="Nao autorizado")
 
 
+app.include_router(auth_router)
 app.include_router(tickets_router)
 
 

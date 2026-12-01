@@ -92,7 +92,12 @@ def resolve(tid: int, db: Session = Depends(get_db)):
     return obj
 
 
-@router.get("/metrics/resumo")
+@router.get("/metrics/por-prioridade")
+def por_prioridade(db: Session = Depends(get_db)):
+    from collections import Counter
+    tickets = db.query(Ticket).all()
+    c = Counter(t.priority for t in tickets)
+    return [{"prioridade": k, "total": v} for k, v in c.items()]
 def resumo(db: Session = Depends(get_db)):
     tickets = db.query(Ticket).all()
     by_status = {}
